@@ -70,7 +70,7 @@ func ReserveForLineView(project *model.ProjectAnnotation, opts *ReserveOptions) 
 				OldLine:        lineData.OldLine,
 				Changed:        lineData.Changed,
 				CoverageLabels: lineData.CoverageLabels,
-				Uncoverable:    compute.LineUncoverable(lineData, hasBlocks),
+				Uncoverable:    compute.LineUncoverableWithBlocks(lineData, hasBlocks),
 				Remark:         lineData.Remark, // inherit remark
 			}
 			if lineData.Code != nil && lineData.Code.Excluded {
