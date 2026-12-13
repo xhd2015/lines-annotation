@@ -43,6 +43,7 @@ func ReserveForLineView(project *model.ProjectAnnotation, opts *ReserveOptions) 
 	res := &model.ProjectAnnotation{
 		Files: make(model.FileAnnotationMapping, len(project.Files)),
 	}
+	hasBlocks := project.Has(model.AnnotationType_Blocks) || project.Has(model.AnnotationType_LineBlockID)
 	for file, fileData := range project.Files {
 		fileChanged := false
 		if project.Has(model.AnnotationType_ChangeDetail) {
@@ -69,7 +70,7 @@ func ReserveForLineView(project *model.ProjectAnnotation, opts *ReserveOptions) 
 				OldLine:        lineData.OldLine,
 				Changed:        lineData.Changed,
 				CoverageLabels: lineData.CoverageLabels,
-				Uncoverable:    compute.LineUncoverable(lineData),
+				Uncoverable:    compute.LineUncoverableWithBlocks(lineData, hasBlocks),
 				Remark:         lineData.Remark, // inherit remark
 			}
 			if lineData.Code != nil && lineData.Code.Excluded {
