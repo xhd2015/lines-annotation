@@ -8,6 +8,11 @@ type LineAnnotation struct {
 	BlockID BlockID `json:"blockID,omitempty"` // related blockID, can not be zero
 	Empty   bool    `json:"empty,omitempty"`   // is this an empty line
 
+	// NotCovInstrumented is a compiler fact: the line has source tokens but
+	// no coverage probe (package/import, type headers, method signatures,
+	// empty bodies, compile-time constant fields). Orthogonal to Empty.
+	NotCovInstrumented bool `json:"notCovInstrumented,omitempty"`
+
 	// Labels tells what code sets this line matches
 	// a map to make merge easier
 	Labels StringSet `json:"labels,omitempty"`
@@ -22,7 +27,7 @@ type LineAnnotation struct {
 
 	FuncID FuncID `json:"funcID,omitempty"`
 
-	// Uncoverable empty or non-block or just a simple "}", or it has been marked unreachable
+	// Uncoverable is derived: Empty || NotCovInstrumented || (hasBlocks && BlockID=="").
 	Uncoverable bool `json:"uncoverable,omitempty"`
 
 	Code *CodeAnnotation `json:"code,omitempty"`

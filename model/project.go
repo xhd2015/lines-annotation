@@ -25,18 +25,19 @@ const (
 	AnnotationType_ChangeDetail AnnotationType = "change_detail" // the File.ChangeDetail
 
 	// lines
-	AnnotationType_LineEmpty          AnnotationType = "line_empty"           // the Line.Empty
-	AnnotationType_LineBlockID        AnnotationType = "line_block_id"        // the Line.BlockID
-	AnnotationType_LineFuncID         AnnotationType = "line_func_id"         // the Line.BlockID
-	AnnotationType_LineChanges        AnnotationType = "line_changes"         // the Line.LineChanges
-	AnnotationType_LineChanged        AnnotationType = "line_changed"         // the Line.Changed
-	AnnotationType_LineOldLine        AnnotationType = "line_old_line"        // the Line.OldLine
-	AnnotationType_LineLabels         AnnotationType = "line_labels"          // the Line.Labels
-	AnnotationType_LineExecLabels     AnnotationType = "line_exec_labels"     // the Line.ExecLabels
-	AnnotationType_LineCoverageLabels AnnotationType = "line_coverage_labels" // the Line.CoverageLabels
-	AnnotationType_LineUncoverable    AnnotationType = "line_uncoverable"     // the Line.Uncoverable
-	AnnotationType_LineCodeExcluded   AnnotationType = "line_code_excluded"   // the Line.Code.Excluded
-	AnnotationType_LineRemark         AnnotationType = "line_remark"          // the Line.Remark
+	AnnotationType_LineEmpty              AnnotationType = "line_empty"                // the Line.Empty
+	AnnotationType_LineNotCovInstrumented AnnotationType = "line_not_cov_instrumented" // the Line.NotCovInstrumented
+	AnnotationType_LineBlockID            AnnotationType = "line_block_id"             // the Line.BlockID
+	AnnotationType_LineFuncID             AnnotationType = "line_func_id"              // the Line.BlockID
+	AnnotationType_LineChanges            AnnotationType = "line_changes"              // the Line.LineChanges
+	AnnotationType_LineChanged            AnnotationType = "line_changed"              // the Line.Changed
+	AnnotationType_LineOldLine            AnnotationType = "line_old_line"             // the Line.OldLine
+	AnnotationType_LineLabels             AnnotationType = "line_labels"               // the Line.Labels
+	AnnotationType_LineExecLabels         AnnotationType = "line_exec_labels"          // the Line.ExecLabels
+	AnnotationType_LineCoverageLabels     AnnotationType = "line_coverage_labels"      // the Line.CoverageLabels
+	AnnotationType_LineUncoverable        AnnotationType = "line_uncoverable"          // the Line.Uncoverable
+	AnnotationType_LineCodeExcluded       AnnotationType = "line_code_excluded"        // the Line.Code.Excluded
+	AnnotationType_LineRemark             AnnotationType = "line_remark"               // the Line.Remark
 
 	// funcs
 	AnnotationType_FileFuncs          AnnotationType = "funcs"                // the File.Funcs
