@@ -1,6 +1,11 @@
 package git
 
-import "testing"
+import (
+	"testing"
+
+	annfilter "github.com/xhd2015/lines-annotation/filter"
+	"github.com/xhd2015/lines-annotation/model/lang"
+)
 
 func TestGitPathPatterns(t *testing.T) {
 	got := GitPathPatterns(&LoadLineChangesOptions{
@@ -25,10 +30,9 @@ func TestGitPathPatterns(t *testing.T) {
 }
 
 func TestGitPathPatternsFromJavaFilter(t *testing.T) {
-	got := GitPathPatterns(&LoadLineChangesOptions{
-		Suffix:        []string{".java"},
-		ExcludeSuffix: []string{"Test.java", "Tests.java"},
-	})
+	// DiffProfile / DoLoadLineChanges must pass MakeFilter(lang), not a
+	// hand-built Options, or the java pathspec never leaves this package.
+	got := GitPathPatterns(annfilter.MakeFilter(lang.ProfileLanguage_Java))
 	want := []string{
 		"*.java",
 		":(exclude)*Test.java",

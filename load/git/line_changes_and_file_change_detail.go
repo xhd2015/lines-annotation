@@ -67,9 +67,23 @@ func matchLoadSuffix(opts *LoadLineChangesOptions, file string) bool {
 }
 
 func LoadLineChangesWithFilter(gitDir string, commitHash string, compareCommitHash string, check func(file string) bool) (*model.ProjectAnnotation, error) {
+	return LoadLineChangesWithFilterOpts(gitDir, commitHash, compareCommitHash, nil, check)
+}
+
+// LoadLineChangesWithFilterOpts is the language-aware form of
+// LoadLineChangesWithFilter: pathspec comes from opts (MakeFilter(lang) for a
+// Java report), and check still applies after git has listed the files.
+// A nil opts keeps the historical Go pathspec, matching LoadLineChangesWithFilter.
+func LoadLineChangesWithFilterOpts(gitDir string, commitHash string, compareCommitHash string, opts *LoadLineChangesOptions, check func(file string) bool) (*model.ProjectAnnotation, error) {
 	segments := filter.DefaultExcludePathSegments()
-	return loadLineChangesWithFilter(gitDir, commitHash, compareCommitHash, GitPathPatterns(nil), func(file string) bool {
-		return !filter.HasExcludedPathSegment(file, segments) && (check == nil || check(file))
+	if opts != nil && len(opts.ExcludePathSegments) > 0 {
+		segments = opts.ExcludePathSegments
+	}
+	return loadLineChangesWithFilter(gitDir, commitHash, compareCommitHash, GitPathPatterns(opts), func(file string) bool {
+		if filter.HasExcludedPathSegment(file, segments) {
+			return false
+		}
+		return check == nil || check(file)
 	})
 }
 

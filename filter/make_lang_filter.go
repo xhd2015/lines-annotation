@@ -27,6 +27,10 @@ func MakeFilter(profileLang lang.ProfileLanguage) *filter.Options {
 func MakeProjectFilter(profileLang lang.ProfileLanguage, include, exclude []string) *filter.Options {
 	opts := MakeFilter(profileLang)
 	opts.Include = append([]string(nil), include...)
-	opts.Exclude = append([]string(nil), exclude...)
+	// Language defaults (java: src/test, target) must survive an empty project
+	// exclude list. Assigning over opts.Exclude dropped them and left only the
+	// *Test.java suffix, which is exactly how test helpers and Maven output
+	// leaked into a Java report.
+	opts.Exclude = append(append([]string(nil), opts.Exclude...), exclude...)
 	return opts
 }

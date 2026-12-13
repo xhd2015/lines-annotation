@@ -47,6 +47,26 @@ func TestFileUniverseRejectsDependencyDirectoriesButKeepsBusinessCode(t *testing
 			t.Fatal("Java policy kept", path)
 		}
 	}
+	// The consumption path uses MakeProjectFilter, not MakeFilter. An empty
+	// project exclude must keep the language directories (src/test, target);
+	// a project exclude must add to them, not replace them.
+	projectEmpty := filter.NewChecker(filter.MakeProjectFilter(lang.ProfileLanguage_Java, nil, nil))
+	if projectEmpty.MatchFile("src/test/java/com/demo/Helper.java") {
+		t.Fatal("MakeProjectFilter(java, nil, nil) dropped src/test helper")
+	}
+	if projectEmpty.MatchFile("target/generated-sources/Foo.java") {
+		t.Fatal("MakeProjectFilter(java, nil, nil) dropped Maven output")
+	}
+	if !projectEmpty.MatchFile("src/main/java/com/demo/Foo.java") {
+		t.Fatal("MakeProjectFilter(java, nil, nil) dropped main source")
+	}
+	projectExtra := filter.NewChecker(filter.MakeProjectFilter(lang.ProfileLanguage_Java, nil, []string{"generated/"}))
+	if projectExtra.MatchFile("src/test/java/com/demo/Helper.java") {
+		t.Fatal("project exclude replaced language src/test")
+	}
+	if projectExtra.MatchFile("generated/Foo.java") {
+		t.Fatal("project exclude was ignored")
+	}
 	first := policy.DefaultExcludePathSegments()
 	first[0] = "changed"
 	if policy.DefaultExcludePathSegments()[0] != "vendor" {
