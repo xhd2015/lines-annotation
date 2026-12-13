@@ -31,6 +31,22 @@ func TestFileUniverseRejectsDependencyDirectoriesButKeepsBusinessCode(t *testing
 	if !filter.NewChecker(filter.MakeFilter(lang.ProfileLanguage_Js)).MatchFile("src/a.ts") {
 		t.Fatal("JS policy changed")
 	}
+	java := filter.NewChecker(filter.MakeFilter(lang.ProfileLanguage_Java))
+	if !java.MatchFile("src/main/java/com/demo/Foo.java") {
+		t.Fatal("Java main source excluded")
+	}
+	for _, path := range []string{
+		"src/test/java/com/demo/FooTest.java",
+		"src/main/java/com/demo/FooTest.java",
+		"src/main/java/com/demo/FooTests.java",
+		"target/generated-sources/Foo.java",
+		"src/main/resources/application.yml",
+		"pom.xml",
+	} {
+		if java.MatchFile(path) {
+			t.Fatal("Java policy kept", path)
+		}
+	}
 	first := policy.DefaultExcludePathSegments()
 	first[0] = "changed"
 	if policy.DefaultExcludePathSegments()[0] != "vendor" {

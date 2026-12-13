@@ -12,6 +12,13 @@ func MakeFilter(profileLang lang.ProfileLanguage) *filter.Options {
 		opts.ExcludeSuffix = []string{"_test.go"}
 	} else if profileLang == lang.ProfileLanguage_Js {
 		opts.Suffix = []string{".js", ".ts"}
+	} else if profileLang == lang.ProfileLanguage_Java {
+		// Java source only. Test classes follow the Maven/JUnit convention
+		// (*Test.java / *Tests.java); src/test and target are the test tree and
+		// Maven output, equivalent to Go's _test.go exclusion.
+		opts.Suffix = []string{".java"}
+		opts.ExcludeSuffix = []string{"Test.java", "Tests.java"}
+		opts.Exclude = []string{"src/test", "target"}
 	}
 	return opts
 }

@@ -1,8 +1,6 @@
 package git
 
 import (
-	"strings"
-
 	"github.com/xhd2015/go-coverage/git"
 	"github.com/xhd2015/go-coverage/line"
 
@@ -14,9 +12,10 @@ import (
 type LoadLineChangesOptions = filter.Options
 
 // GitPathPatterns builds git pathspec from LoadLineChanges options so vendor /
-// node_modules / non-.go files are excluded in ls-files and diff, not only in Go.
+// node_modules / files outside the language's suffixes are excluded in ls-files
+// and diff, not only after the fact in Go.
 func GitPathPatterns(opts *LoadLineChangesOptions) []string {
-	patterns := []string{"*.go", ":(exclude)*_test.go"}
+	patterns := gitSuffixPatterns(opts)
 	opts = filter.WithDefaultPathSegments(opts)
 	for _, seg := range opts.ExcludePathSegments {
 		if seg == "" {
@@ -25,6 +24,46 @@ func GitPathPatterns(opts *LoadLineChangesOptions) []string {
 		patterns = append(patterns, ":(exclude)"+seg, ":(exclude)"+seg+"/**")
 	}
 	return patterns
+}
+
+// gitSuffixPatterns turns Options.Suffix / ExcludeSuffix into git pathspec.
+// An empty suffix set still means Go, matching MakeFilter("") / IsGo().
+func gitSuffixPatterns(opts *LoadLineChangesOptions) []string {
+	suffixes := []string{".go"}
+	excludeSuffixes := []string{"_test.go"}
+	if opts != nil {
+		if len(opts.Suffix) > 0 {
+			suffixes = opts.Suffix
+		}
+		if len(opts.ExcludeSuffix) > 0 || len(opts.Suffix) > 0 {
+			excludeSuffixes = opts.ExcludeSuffix
+		}
+	}
+	patterns := make([]string, 0, len(suffixes)+len(excludeSuffixes))
+	for _, suffix := range suffixes {
+		if suffix == "" {
+			continue
+		}
+		patterns = append(patterns, "*"+suffix)
+	}
+	for _, suffix := range excludeSuffixes {
+		if suffix == "" {
+			continue
+		}
+		patterns = append(patterns, ":(exclude)*"+suffix)
+	}
+	return patterns
+}
+
+// matchLoadSuffix applies Options.MatchSuffix, but an empty suffix set still
+// means Go — the same default GitPathPatterns uses. Options.MatchSuffix itself
+// treats an empty set as "any file".
+func matchLoadSuffix(opts *LoadLineChangesOptions, file string) bool {
+	if opts == nil || (len(opts.Suffix) == 0 && len(opts.ExcludeSuffix) == 0) {
+		goOpts := filter.Options{Suffix: []string{".go"}, ExcludeSuffix: []string{"_test.go"}}
+		return goOpts.MatchSuffix(file)
+	}
+	return opts.MatchSuffix(file)
 }
 
 func LoadLineChangesWithFilter(gitDir string, commitHash string, compareCommitHash string, check func(file string) bool) (*model.ProjectAnnotation, error) {
@@ -104,10 +143,7 @@ func LoadLineChanges(gitDir string, commitHash string, compareCommitHash string,
 		fileFilter = path_filter.NewFileFilter(opts.Include, opts.Exclude)
 	}
 	return loadLineChangesWithFilter(gitDir, commitHash, compareCommitHash, GitPathPatterns(opts), func(file string) bool {
-		if !strings.HasSuffix(file, ".go") {
-			return false
-		}
-		if strings.HasSuffix(file, "_test.go") {
+		if !matchLoadSuffix(opts, file) {
 			return false
 		}
 		if fileFilter != nil && !fileFilter.MatchFile(file) {
