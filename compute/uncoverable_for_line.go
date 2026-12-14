@@ -31,14 +31,27 @@ func LineUncoverable(lineData *model.LineAnnotation) bool {
 
 // LineUncoverableWithBlocks is the denominator gate.
 //
-// Empty and NotCovInstrumented are language facts. BlockID=="" is only a
-// missing-probe signal when the project actually has blocks (Go). Java has no
-// blocks, so BlockID=="" must not make every line uncoverable.
+// Precedence, highest first:
+//
+//  1. Empty — a layout fact; the line holds no source token.
+//  2. CovInstrumentedByRuntime — runtime evidence that the line does carry
+//     bytecode. It outranks the AST prediction, which misses compiler artifacts
+//     such as an implicit default constructor reporting the type-declaration
+//     line.
+//  3. NotCovInstrumentedByAst — the AST saw tokens but no probe.
+//  4. BlockID=="" — only a missing-probe signal when the project has blocks
+//     (Go). Java has no blocks, so it must not make every line uncoverable.
 func LineUncoverableWithBlocks(lineData *model.LineAnnotation, hasBlocks bool) bool {
 	if lineData == nil {
 		return false
 	}
-	if lineData.Empty || lineData.NotCovInstrumented {
+	if lineData.Empty {
+		return true
+	}
+	if lineData.CovInstrumentedByRuntime {
+		return false
+	}
+	if lineData.NotCovInstrumentedByAst {
 		return true
 	}
 	if hasBlocks {

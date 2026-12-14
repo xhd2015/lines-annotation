@@ -8,10 +8,17 @@ type LineAnnotation struct {
 	BlockID BlockID `json:"blockID,omitempty"` // related blockID, can not be zero
 	Empty   bool    `json:"empty,omitempty"`   // is this an empty line
 
-	// NotCovInstrumented is a compiler fact: the line has source tokens but
-	// no coverage probe (package/import, type headers, method signatures,
-	// empty bodies, compile-time constant fields). Orthogonal to Empty.
-	NotCovInstrumented bool `json:"notCovInstrumented,omitempty"`
+	// NotCovInstrumentedByAst is what a source AST analysis concluded: the line
+	// has source tokens but no probe (package/import, type headers, method
+	// signatures, empty bodies, compile-time constant fields). It can be wrong:
+	// compiler artifacts such as an implicit default constructor put a line
+	// number on the type declaration. Orthogonal to Empty.
+	NotCovInstrumentedByAst bool `json:"notCovInstrumentedByAst,omitempty"`
+
+	// CovInstrumentedByRuntime is runtime evidence (a JaCoCo LINE entry) that
+	// this line does carry bytecode. It outranks NotCovInstrumentedByAst,
+	// which is only a static prediction.
+	CovInstrumentedByRuntime bool `json:"covInstrumentedByRuntime,omitempty"`
 
 	// Labels tells what code sets this line matches
 	// a map to make merge easier
@@ -27,7 +34,8 @@ type LineAnnotation struct {
 
 	FuncID FuncID `json:"funcID,omitempty"`
 
-	// Uncoverable is derived: Empty || NotCovInstrumented || (hasBlocks && BlockID=="").
+	// Uncoverable is derived: Empty, else !CovInstrumentedByRuntime &&
+	// NotCovInstrumentedByAst, else (hasBlocks && BlockID=="").
 	Uncoverable bool `json:"uncoverable,omitempty"`
 
 	Code *CodeAnnotation `json:"code,omitempty"`

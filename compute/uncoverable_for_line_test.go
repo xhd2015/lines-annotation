@@ -27,15 +27,48 @@ func TestLineUncoverable_legacyStaysGoSemantics(t *testing.T) {
 	}
 }
 
-func TestLineUncoverable_javaNoBlocks(t *testing.T) {
+func TestLineUncoverable_astOnly(t *testing.T) {
 	if LineUncoverableWithBlocks(&model.LineAnnotation{}, false) {
 		t.Fatal("without blocks, a plain line must not be uncoverable")
 	}
-	if !LineUncoverableWithBlocks(&model.LineAnnotation{NotCovInstrumented: true}, false) {
-		t.Fatal("notCovInstrumented is uncoverable")
+	if !LineUncoverableWithBlocks(&model.LineAnnotation{NotCovInstrumentedByAst: true}, false) {
+		t.Fatal("an AST no-probe line is uncoverable while no runtime evidence exists")
 	}
 	if !LineUncoverableWithBlocks(&model.LineAnnotation{Empty: true}, false) {
 		t.Fatal("empty is uncoverable")
+	}
+}
+
+// A JaCoCo LINE entry proves the line carries bytecode, so the AST prediction
+// must not remove it from the denominator.
+func TestLineUncoverable_runtimeOutranksAst(t *testing.T) {
+	both := &model.LineAnnotation{
+		NotCovInstrumentedByAst:  true,
+		CovInstrumentedByRuntime: true,
+	}
+	if LineUncoverableWithBlocks(both, false) {
+		t.Fatal("runtime evidence must outrank the AST prediction")
+	}
+	runtimeOnly := &model.LineAnnotation{CovInstrumentedByRuntime: true}
+	if LineUncoverableWithBlocks(runtimeOnly, false) {
+		t.Fatal("a runtime instrumental line is coverable")
+	}
+}
+
+// An XML report never lists a blank or comment-only line, so empty stays the
+// highest precedence even if both flags were somehow set.
+func TestLineUncoverable_emptyOutranksRuntime(t *testing.T) {
+	line := &model.LineAnnotation{Empty: true, CovInstrumentedByRuntime: true}
+	if !LineUncoverableWithBlocks(line, false) {
+		t.Fatal("empty must outrank runtime evidence")
+	}
+}
+
+// The runtime flag must not disturb the Go funnel.
+func TestLineUncoverable_runtimeDoesNotOverrideBlocks(t *testing.T) {
+	line := &model.LineAnnotation{CovInstrumentedByRuntime: true, BlockID: ""}
+	if LineUncoverableWithBlocks(line, true) {
+		t.Fatal("runtime evidence says the line has bytecode, so it is coverable")
 	}
 }
 
@@ -44,22 +77,27 @@ func TestUncoverable_ForLine_javaProject(t *testing.T) {
 		Files: model.FileAnnotationMapping{
 			"A.java": {
 				Lines: model.LineAnnotationMapping{
-					1: {NotCovInstrumented: true},
-					2: {},
-					3: {Empty: true},
+					1: {NotCovInstrumentedByAst: true},                                 // import
+					2: {},                                                              // executable
+					3: {Empty: true},                                                   // blank
+					4: {NotCovInstrumentedByAst: true, CovInstrumentedByRuntime: true}, // type declaration
 				},
 			},
 		},
 	}
 	Uncoverable_ForLine(project)
-	if !project.Files["A.java"].Lines[1].Uncoverable {
-		t.Fatal("import-like line")
+	lines := project.Files["A.java"].Lines
+	if !lines[1].Uncoverable {
+		t.Fatal("import-like line stays out of the denominator")
 	}
-	if project.Files["A.java"].Lines[2].Uncoverable {
+	if lines[2].Uncoverable {
 		t.Fatal("executable line must stay coverable without blocks")
 	}
-	if !project.Files["A.java"].Lines[3].Uncoverable {
+	if !lines[3].Uncoverable {
 		t.Fatal("empty line")
+	}
+	if lines[4].Uncoverable {
+		t.Fatal("runtime evidence brings the type-declaration line back")
 	}
 }
 
