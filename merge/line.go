@@ -16,6 +16,10 @@ func MergeLines(dst model.LineAnnotationMapping, src model.LineAnnotationMapping
 func MergeLine(dst *model.LineAnnotation, src *model.LineAnnotation) {
 	dst.Changed = dst.Changed || src.Changed
 	dst.Empty = dst.Empty || src.Empty
+	// Both probe facts are unioned: a line is probe-less only when every source
+	// agrees, and any runtime evidence keeps the line in the denominator.
+	dst.NotCovInstrumentedByAst = dst.NotCovInstrumentedByAst || src.NotCovInstrumentedByAst
+	dst.CovInstrumentedByRuntime = dst.CovInstrumentedByRuntime || src.CovInstrumentedByRuntime
 	if dst.BlockID == "" {
 		dst.BlockID = src.BlockID
 	}
