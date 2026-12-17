@@ -5,8 +5,18 @@ import (
 )
 
 // Comments to func
+//
+// A language whose static analysis carries no comment facts (Java) has no
+// exclusion comment to honour: the absence of the source annotation means
+// "nothing is excluded here", not "an input is missing". Deriving the empty
+// answer here keeps the rest of the chain language-neutral; a producer that
+// does carry comments still has to declare them, so the MustHave below is
+// unchanged for it.
 func CodeExcludedForFunc(project *model.ProjectAnnotation) {
-	project.MustHave("func code excluded ", model.AnnotationType_FuncCodeComments)
+	if !project.Has(model.AnnotationType_FuncCodeComments) {
+		project.Set(model.AnnotationType_FuncCodeExcluded)
+		return
+	}
 	for _, file := range project.Files {
 		for _, fn := range file.Funcs {
 			if fn.Code == nil || len(fn.Code.Comments) == 0 {

@@ -193,8 +193,16 @@ func UpdateCoverageDetail(label string, covered bool, changed bool, detail *cove
 func compulteFuncCoverage(project *model.ProjectAnnotation, needUncoveredList bool) map[string]*coverage.Detail {
 	mapping := make(map[string]*coverage.Detail)
 	for file, fileData := range project.Files {
-		for _, funcData := range fileData.Funcs {
+		coverable := coverableFuncs(fileData)
+		for funcID, funcData := range fileData.Funcs {
 			if (funcData.Code != nil && funcData.Code.Excluded) || funcData.FirstLineExcluded {
+				continue
+			}
+			// A function whose every line is uncoverable - abstract or interface
+			// declaration, or a body with no executable line - has nothing that
+			// could be covered. Counting it would add a method to the denominator
+			// that no test could ever cover, so it is not part of the summary.
+			if !coverable[funcID] {
 				continue
 			}
 			changed := false
@@ -211,4 +219,24 @@ func compulteFuncCoverage(project *model.ProjectAnnotation, needUncoveredList bo
 		}
 	}
 	return mapping
+}
+
+// coverableFuncs reports which functions of a file own at least one coverable
+// line. It follows the line denominator: a line that is uncoverable (empty, no
+// probe, or excluded) cannot be covered, so it cannot make its function
+// countable either. Functions only gain CoverageLabels from their lines
+// (CoverageLabels_Line2Func), so without a line nothing is counted for them
+// anyway.
+func coverableFuncs(fileData *model.FileAnnotation) map[model.FuncID]bool {
+	out := make(map[model.FuncID]bool)
+	if fileData == nil {
+		return out
+	}
+	for _, lineData := range fileData.Lines {
+		if lineData == nil || lineData.FuncID == "" || LineUncoverableOrExcluded(lineData) {
+			continue
+		}
+		out[lineData.FuncID] = true
+	}
+	return out
 }
